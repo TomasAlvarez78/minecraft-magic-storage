@@ -1,0 +1,193 @@
+package com.magicstorage.client.ui;
+
+import com.magicstorage.config.MagicStorageConfig;
+import com.magicstorage.config.MagicStorageConfigManager;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.GridLayout;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Native Minecraft 26.3 live configuration screen for Magic Storage.
+ */
+public final class MagicStorageConfigScreen extends Screen {
+    private static final int VALID_TEXT_COLOR = 0xFFE0E0E0;
+    private static final int INVALID_TEXT_COLOR = 0xFFFF5555;
+    private static final int CONTROL_WIDTH = 150;
+    private static final int LABEL_WIDTH = 160;
+    private static final int ROW_HEIGHT = 20;
+
+    private final @Nullable Screen parent;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private MagicStorageConfig working;
+
+    private EditBox radiusBox;
+    private EditBox colorBox;
+    private Button saveButton;
+    private boolean radiusValid = true;
+    private boolean colorValid = true;
+
+    public MagicStorageConfigScreen(@Nullable Screen parent) {
+        super(Component.translatable("screen.magic_storage.config.title"));
+        this.parent = parent;
+        this.working = MagicStorageConfigManager.get().copy();
+    }
+
+    @Override
+    protected void init() {
+        layout.addTitleHeader(this.title, this.font);
+
+        GridLayout grid = new GridLayout();
+        grid.defaultCellSetting().paddingHorizontal(6).paddingBottom(6).alignVerticallyMiddle();
+        GridLayout.RowHelper rows = grid.createRowHelper(2);
+
+        // Radius [1..32]
+        rows.addChild(new StringWidget(
+            LABEL_WIDTH,
+            ROW_HEIGHT,
+            Component.translatable("config.magic_storage.radius", MagicStorageConfig.MIN_RADIUS, MagicStorageConfig.MAX_RADIUS),
+            this.font
+        ));
+        this.radiusBox = new EditBox(this.font, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.radius.narrate"));
+        this.radiusBox.setValue(Integer.toString(working.radius));
+        this.radiusBox.setTooltip(Tooltip.create(Component.translatable(
+            "config.magic_storage.radius.tooltip",
+            MagicStorageConfig.MIN_RADIUS,
+            MagicStorageConfig.MAX_RADIUS
+        )));
+        this.radiusBox.setResponder(this::onRadiusChanged);
+        rows.addChild(this.radiusBox);
+
+        // Exclude Hotbar
+        rows.addChild(new StringWidget(
+            LABEL_WIDTH,
+            ROW_HEIGHT,
+            Component.translatable("config.magic_storage.exclude_hotbar"),
+            this.font
+        ));
+        rows.addChild(CycleButton.onOffBuilder(working.excludeHotbar)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.exclude_hotbar.tooltip")))
+            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.exclude_hotbar.label"),
+                (btn, value) -> working.excludeHotbar = value));
+
+        // Highlight Nearby Chests
+        rows.addChild(new StringWidget(
+            LABEL_WIDTH,
+            ROW_HEIGHT,
+            Component.translatable("config.magic_storage.highlight_enabled"),
+            this.font
+        ));
+        rows.addChild(CycleButton.onOffBuilder(working.highlightEnabled)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.highlight_enabled.tooltip")))
+            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_enabled.label"),
+                (btn, value) -> working.highlightEnabled = value));
+
+        // Highlight Color Hex (RRGGBB)
+        rows.addChild(new StringWidget(
+            LABEL_WIDTH,
+            ROW_HEIGHT,
+            Component.translatable("config.magic_storage.highlight_color"),
+            this.font
+        ));
+        this.colorBox = new EditBox(this.font, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_color.narrate"));
+        this.colorBox.setMaxLength(7);
+        this.colorBox.setValue("#" + working.formatHighlightColorHex());
+        this.colorBox.setTooltip(Tooltip.create(Component.translatable("config.magic_storage.highlight_color.tooltip")));
+        this.colorBox.setResponder(this::onColorChanged);
+        rows.addChild(this.colorBox);
+
+        // Feedback Sound
+        rows.addChild(new StringWidget(
+            LABEL_WIDTH,
+            ROW_HEIGHT,
+            Component.translatable("config.magic_storage.play_sound"),
+            this.font
+        ));
+        rows.addChild(CycleButton.onOffBuilder(working.playFeedbackSound)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.play_sound.tooltip")))
+            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.play_sound.label"),
+                (btn, value) -> working.playFeedbackSound = value));
+
+        layout.addToContents(grid);
+
+        LinearLayout footer = LinearLayout.horizontal().spacing(8);
+        this.saveButton = footer.addChild(Button.builder(Component.translatable("gui.magic_storage.save"), btn -> {
+            MagicStorageConfigManager.updateAndSave(working);
+            onClose();
+        }).width(100).build());
+
+        footer.addChild(Button.builder(Component.translatable("gui.magic_storage.reset"), btn -> {
+            this.working = MagicStorageConfig.defaults();
+            rebuildWidgets();
+        }).width(100).build());
+
+        footer.addChild(Button.builder(CommonComponents.GUI_CANCEL, btn -> onClose()).width(100).build());
+        layout.addToFooter(footer);
+
+        layout.visitWidgets(this::addRenderableWidget);
+        repositionElements();
+        validateAll();
+    }
+
+    @Override
+    protected void repositionElements() {
+        layout.arrangeElements();
+    }
+
+    private void onRadiusChanged(String raw) {
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            if (parsed >= MagicStorageConfig.MIN_RADIUS && parsed <= MagicStorageConfig.MAX_RADIUS) {
+                working.radius = parsed;
+                radiusValid = true;
+                radiusBox.setTextColor(VALID_TEXT_COLOR);
+            } else {
+                radiusValid = false;
+                radiusBox.setTextColor(INVALID_TEXT_COLOR);
+            }
+        } catch (NumberFormatException ignored) {
+            radiusValid = false;
+            radiusBox.setTextColor(INVALID_TEXT_COLOR);
+        }
+        updateSaveButtonState();
+    }
+
+    private void onColorChanged(String raw) {
+        Integer parsed = MagicStorageConfig.parseHexRgb(raw);
+        if (parsed != null) {
+            working.highlightColorRgb = parsed;
+            colorValid = true;
+            colorBox.setTextColor(VALID_TEXT_COLOR);
+        } else {
+            colorValid = false;
+            colorBox.setTextColor(INVALID_TEXT_COLOR);
+        }
+        updateSaveButtonState();
+    }
+
+    private void validateAll() {
+        onRadiusChanged(radiusBox.getValue());
+        onColorChanged(colorBox.getValue());
+    }
+
+    private void updateSaveButtonState() {
+        if (saveButton != null) {
+            saveButton.active = radiusValid && colorValid;
+        }
+    }
+
+    @Override
+    public void onClose() {
+        if (this.minecraft != null) {
+            this.minecraft.gui.setScreen(this.parent);
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "magic_storage_test",
+  "version": "0.1.0",
+  "name": "Magic Storage Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.magicstorage.gametest.MagicStorageGameTests"
+    ],
+    "fabric-client-gametest": [
+      "com.magicstorage.gametest.MagicStorageClientGameTest"
+    ]
+  },
+  "depends": {
+    "magic_storage": "*"
+  }
+}

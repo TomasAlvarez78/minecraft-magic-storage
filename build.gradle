@@ -1,0 +1,109 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/'
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"magic_storage" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "magic_storage_test"
+		enableGameTests = true
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional Mod Menu integration (compile-only so Mod Menu is never required at runtime)
+	clientCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// JUnit 5 (explicit launcher required for Gradle 9+)
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test', Test) {
+	useJUnitPlatform()
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_${projectName}" }
+	}
+}
+
+tasks.register('deployToPrism', Copy) {
+	group = 'distribution'
+	description = 'Builds and copies the Magic Storage jar into the Prism Launcher Fabric 26.3 mods directory.'
+	dependsOn tasks.named('jar')
+
+	def prismModsDirPath = findProperty('prismModsDir')
+		?: System.getenv('PRISM_MODS_DIR')
+		?: "${System.getProperty('user.home')}/Library/Application Support/PrismLauncher/instances/Fabric 26.3/minecraft/mods"
+
+	from(tasks.named('jar'))
+	into(file(prismModsDirPath))
+
+	doFirst {
+		def targetDir = file(prismModsDirPath)
+		targetDir.mkdirs()
+		targetDir.listFiles()?.each { f ->
+			if (f.name.startsWith('magic-storage-') && f.name.endsWith('.jar')) {
+				f.delete()
+			}
+		}
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+}

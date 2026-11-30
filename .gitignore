@@ -1,0 +1,16 @@
+# Gradle & build artifacts
+.gradle/
+build/
+
+# Minecraft runtime & logs
+run/
+log/
+logs/
+
+# IDE & OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store

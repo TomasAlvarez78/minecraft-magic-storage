@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "magic_storage",
+  "version": "${version}",
+  "name": "Magic Storage",
+  "description": "Terraria-style Quick Stack to nearby opt-in chests with 3D radius highlighting and live configuration.",
+  "authors": [
+    "Magic Storage Contributors"
+  ],
+  "license": "CC0-1.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.magicstorage.MagicStorageMod"
+    ],
+    "client": [
+      "com.magicstorage.client.MagicStorageClientMod"
+    ],
+    "modmenu": [
+      "com.magicstorage.client.ui.MagicStorageModMenuApiImpl"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "magic_storage.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "key.category.magic_storage.main": "Magic Storage",
+  "key.magic_storage.quick_stack": "Quick Stack to Nearby Chests",
+  "key.magic_storage.open_config": "Open Magic Storage Settings",
+
+  "gui.magic_storage.quick_stack": "Quick Stack",
+  "tooltip.magic_storage.quick_stack": "Deposit matching items into opted-in chests within %s blocks [%s]",
+
+  "gui.magic_storage.chest_toggle.on": "Magic Storage: ON",
+  "gui.magic_storage.chest_toggle.off": "Magic Storage: OFF",
+  "tooltip.magic_storage.chest_toggle.on": "Enabled: Quick Stack can deposit matching items here when in range. Click to disable.",
+  "tooltip.magic_storage.chest_toggle.off": "Disabled: Quick Stack ignores this chest. Click to enable Magic Storage for this chest.",
+
+  "message.magic_storage.quick_stack.moved": "Quick stacked %s item(s) into %s chest(s)",
+  "message.magic_storage.quick_stack.none": "No matching items to stack into nearby opted-in chests",
+
+  "screen.magic_storage.config.title": "Magic Storage Settings",
+  "config.magic_storage.radius": "Search Radius [%s..%s]",
+  "config.magic_storage.radius.narrate": "Quick Stack Search Radius",
+  "config.magic_storage.radius.tooltip": "Radius in blocks for Quick Stack and nearby chest highlights (%s to %s).",
+  "config.magic_storage.exclude_hotbar": "Protect Hotbar",
+  "config.magic_storage.exclude_hotbar.label": "Hotbar",
+  "config.magic_storage.exclude_hotbar.tooltip": "When ON, Quick Stack skips hotbar slots 1-9 (armor and offhand are always protected).",
+  "config.magic_storage.highlight_enabled": "Highlight Nearby Chests",
+  "config.magic_storage.highlight_enabled.label": "Highlight",
+  "config.magic_storage.highlight_enabled.tooltip": "Highlight opted-in chests in 3D while you are within Quick Stack radius.",
+  "config.magic_storage.highlight_color": "Highlight Color (#RRGGBB)",
+  "config.magic_storage.highlight_color.narrate": "Highlight Color Hex",
+  "config.magic_storage.highlight_color.tooltip": "24-bit RGB hex color for nearby chest highlights (e.g. #FFD54F).",
+  "config.magic_storage.play_sound": "Feedback Sound",
+  "config.magic_storage.play_sound.label": "Sound",
+  "config.magic_storage.play_sound.tooltip": "Play a subtle sound when Quick Stack deposits items.",
+
+  "gui.magic_storage.save": "Save & Close",
+  "gui.magic_storage.reset": "Reset Defaults"
+}
