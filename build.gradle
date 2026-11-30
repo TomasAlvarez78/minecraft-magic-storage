@@ -82,15 +82,15 @@ tasks.register('deployToPrism', Copy) {
 	description = 'Builds and copies the Magic Storage jar into the Prism Launcher Fabric 26.3 mods directory.'
 	dependsOn tasks.named('jar')
 
-	def prismModsDirPath = findProperty('prismModsDir')
+	def prismModsDirPath = (findProperty('prismModsDir')
 		?: System.getenv('PRISM_MODS_DIR')
-		?: "${System.getProperty('user.home')}/Library/Application Support/PrismLauncher/instances/Fabric 26.3/minecraft/mods"
+		?: "${System.getProperty('user.home')}/Library/Application Support/PrismLauncher/instances/Fabric 26.3/minecraft/mods").toString()
+	def targetDir = file(prismModsDirPath)
 
 	from(tasks.named('jar'))
-	into(file(prismModsDirPath))
+	into(targetDir)
 
 	doFirst {
-		def targetDir = file(prismModsDirPath)
 		targetDir.mkdirs()
 		targetDir.listFiles()?.each { f ->
 			if (f.name.startsWith('magic-storage-') && f.name.endsWith('.jar')) {
