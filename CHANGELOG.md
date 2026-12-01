@@ -2,6 +2,18 @@
 
 All notable changes to **Magic Storage** will be documented in this file.
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- Configurable support for three additional container families (all **disabled by default** in Settings, non-destructive when toggled OFF/ON):
+  - **Copper Chests** (`CopperChestAdapter`): all 8 unwaxed & waxed weathering variants, single and double chests, preserving opt-in state across weathering/waxing transitions.
+  - **Barrels** (`BarrelAdapter`): unobstructed single-block storage even when surrounded by solid blocks.
+  - **Shulker Boxes** (`ShulkerBoxAdapter`): all 17 undyed and dyed variants, `ShulkerBoxScreen` opt-in button, vanilla-exact directional lid obstruction checks, and anti-nesting protection.
+- Shared `AbstractChestAdapter` base class and `isEnabledInConfig` / `canAcceptItem` hooks on `StorageContainerAdapter`.
+- Compact 2-column layout in `MagicStorageConfigScreen` displaying live toggles for Copper Chests, Barrels, and Shulker Boxes alongside existing settings.
+- `/magicstorage containers <copper_chests|barrels|shulker_boxes> <true|false>` commands and expanded `/magicstorage status` output.
+- Expanded unit tests (including `v0.1.0` JSON compatibility), 4 new Server GameTests (11 total), and Client GameTest visual verification for `ShulkerBoxScreen` and extra container 3D highlights.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

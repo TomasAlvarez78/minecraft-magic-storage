@@ -66,6 +66,9 @@ public final class MagicStorageConfigManager {
             before.highlightEnabled = parsed.highlightEnabled;
             before.highlightColorRgb = parsed.highlightColorRgb;
             before.playFeedbackSound = parsed.playFeedbackSound;
+            before.enableCopperChests = parsed.enableCopperChests;
+            before.enableBarrels = parsed.enableBarrels;
+            before.enableShulkerBoxes = parsed.enableShulkerBoxes;
             parsed.sanitize();
             if (!parsed.equals(before)) {
                 saveTo(path, parsed);

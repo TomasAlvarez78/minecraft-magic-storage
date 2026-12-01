@@ -128,7 +128,7 @@ public final class QuickStackService {
                     }
 
                     double distSq = MagicStorageMath.distanceSqToBounds(playerRef, bounds);
-                    targets.add(new QuickStackEngine.TargetContainer<>(canonicalPos, distSq, wrapContainer(resolved)));
+                    targets.add(new QuickStackEngine.TargetContainer<>(canonicalPos, distSq, wrapContainer(resolved, adapter)));
                     containerBlockPositions.put(canonicalPos, adapter.getAllPositions(level, canonicalPos, canonicalState));
                 }
             }
@@ -198,7 +198,7 @@ public final class QuickStackService {
         };
     }
 
-    private static QuickStackEngine.SlotContainer<ItemStack> wrapContainer(Container container) {
+    private static QuickStackEngine.SlotContainer<ItemStack> wrapContainer(Container container, StorageContainerAdapter adapter) {
         return new QuickStackEngine.SlotContainer<>() {
             @Override
             public int size() {
@@ -217,7 +217,7 @@ public final class QuickStackService {
 
             @Override
             public boolean canPlace(int slot, ItemStack stack) {
-                return container.canPlaceItem(slot, stack);
+                return adapter.canAcceptItem(container, slot, stack);
             }
         };
     }

@@ -14,12 +14,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 import net.minecraft.world.level.block.state.properties.ChestType;
 
 /**
@@ -80,7 +84,6 @@ public final class MagicStorageGameTests {
             helper.assertTrue(ChestOptInHelper.isOptedIn(level, absLeft), Component.literal("Left half must be opted-in"));
             helper.assertTrue(ChestOptInHelper.isOptedIn(level, absRight), Component.literal("Right half must be opted-in"));
 
-            // Deposit into double chest as one unified container
             Container container = ChestBlock.getContainer((ChestBlock) Blocks.CHEST, level.getBlockState(absLeft), level, absLeft, false);
             container.setItem(0, new ItemStack(Items.OAK_PLANKS, 50));
 
@@ -129,9 +132,9 @@ public final class MagicStorageGameTests {
 
             ServerPlayer player = helper.makeMockServerPlayerInLevel();
             player.setPos(absNear.getX() + 0.5, absNear.getY(), absNear.getZ() + 2.0);
-            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 12)); // hotbar (protected)
-            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 15)); // main (within radius)
-            player.getInventory().setItem(10, new ItemStack(Items.GOLD_INGOT, 8)); // main (far chest outside radius 4)
+            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 12));
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 15));
+            player.getInventory().setItem(10, new ItemStack(Items.GOLD_INGOT, 8));
 
             QuickStackService.Result result = QuickStackService.execute(player);
             helper.assertTrue(result.itemsMoved() == 15, Component.literal("Expected 15 iron moved, got " + result.itemsMoved()));
@@ -191,7 +194,7 @@ public final class MagicStorageGameTests {
 
             ServerPlayer player = helper.makeMockServerPlayerInLevel();
             player.setPos(absChest.getX() + 0.5, absChest.getY(), absChest.getZ() + 2.0);
-            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND_SWORD, 1)); // plain sword (different components)
+            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND_SWORD, 1));
             ItemStack matchingNamed = new ItemStack(Items.DIAMOND_SWORD, 1);
             matchingNamed.set(DataComponents.CUSTOM_NAME, Component.literal("Excalibur"));
             player.getInventory().setItem(10, matchingNamed);
@@ -207,18 +210,206 @@ public final class MagicStorageGameTests {
     }
 
     @GameTest(maxTicks = 40)
-    public void unsupportedContainersIgnoredInV1(GameTestHelper helper) {
-        BlockPos relBarrel = new BlockPos(1, 1, 1);
-        BlockPos relEnder = new BlockPos(2, 1, 1);
-        BlockPos relCopper = new BlockPos(3, 1, 1);
-        helper.setBlock(relBarrel, Blocks.BARREL);
-        helper.setBlock(relEnder, Blocks.ENDER_CHEST);
-        helper.setBlock(relCopper, Blocks.COPPER_CHEST.asList().getFirst());
+    public void extraContainersDisabledByDefault(GameTestHelper helper) {
+        MagicStorageConfig backup = MagicStorageConfigManager.get().copy();
+        try {
+            MagicStorageConfigManager.setInMemory(MagicStorageConfig.defaults());
+            BlockPos relBarrel = new BlockPos(1, 1, 1);
+            BlockPos relEnder = new BlockPos(2, 1, 1);
+            BlockPos relCopper = new BlockPos(3, 1, 1);
+            BlockPos relShulker = new BlockPos(4, 1, 1);
+            helper.setBlock(relBarrel, Blocks.BARREL);
+            helper.setBlock(relEnder, Blocks.ENDER_CHEST);
+            helper.setBlock(relCopper, Blocks.COPPER_CHEST.asList().getFirst());
+            helper.setBlock(relShulker, Blocks.SHULKER_BOX);
 
-        ServerLevel level = helper.getLevel();
-        helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relBarrel)).isEmpty(), Component.literal("Barrel must not be matched in v1"));
-        helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relEnder)).isEmpty(), Component.literal("Ender chest must not be matched in v1"));
-        helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relCopper)).isEmpty(), Component.literal("Copper chest must not be matched in v1"));
-        helper.succeed();
+            ServerLevel level = helper.getLevel();
+            helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relBarrel)).isEmpty(), Component.literal("Barrel must be disabled by default"));
+            helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relEnder)).isEmpty(), Component.literal("Ender chest must always be unsupported"));
+            helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relCopper)).isEmpty(), Component.literal("Copper chest must be disabled by default"));
+            helper.assertTrue(StorageContainerRegistry.findAdapter(level, helper.absolutePos(relShulker)).isEmpty(), Component.literal("Shulker box must be disabled by default"));
+            helper.succeed();
+        } finally {
+            MagicStorageConfigManager.setInMemory(backup);
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    public void copperChestDoubleAndWeatheringPreservesOptIn(GameTestHelper helper) {
+        MagicStorageConfig backup = MagicStorageConfigManager.get().copy();
+        try {
+            MagicStorageConfig cfg = MagicStorageConfig.defaults();
+            cfg.enableCopperChests = true;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            Block copperBlock = Blocks.COPPER_CHEST.weathering().unaffected();
+            Block exposedBlock = Blocks.COPPER_CHEST.weathering().exposed();
+
+            BlockPos relLeft = new BlockPos(1, 1, 1);
+            BlockPos relRight = new BlockPos(2, 1, 1);
+            helper.setBlock(relLeft, copperBlock.defaultBlockState()
+                .setValue(ChestBlock.FACING, Direction.SOUTH)
+                .setValue(ChestBlock.TYPE, ChestType.RIGHT));
+            helper.setBlock(relRight, copperBlock.defaultBlockState()
+                .setValue(ChestBlock.FACING, Direction.SOUTH)
+                .setValue(ChestBlock.TYPE, ChestType.LEFT));
+
+            ServerLevel level = helper.getLevel();
+            BlockPos absLeft = helper.absolutePos(relLeft);
+            BlockPos absRight = helper.absolutePos(relRight);
+
+            helper.assertFalse(ChestOptInHelper.isOptedIn(level, absLeft), Component.literal("Copper chest must start opt-out"));
+            helper.assertTrue(ChestOptInHelper.setOptedIn(level, absLeft, true), Component.literal("Copper chest opt-in must succeed"));
+            helper.assertTrue(ChestOptInHelper.isOptedIn(level, absRight), Component.literal("Connected copper half must sync ON"));
+
+            Container container = ChestBlock.getContainer((ChestBlock) copperBlock, level.getBlockState(absLeft), level, absLeft, false);
+            container.setItem(0, new ItemStack(Items.COPPER_INGOT, 12));
+
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.setPos(absLeft.getX() + 0.5, absLeft.getY(), absLeft.getZ() + 2.0);
+            player.getInventory().setItem(9, new ItemStack(Items.COPPER_INGOT, 18));
+
+            QuickStackService.Result result = QuickStackService.execute(player);
+            helper.assertTrue(result.itemsMoved() == 18, Component.literal("Expected 18 copper ingots moved, got " + result.itemsMoved()));
+            helper.assertTrue(container.getItem(0).getCount() == 30, Component.literal("Double copper chest must contain 30 ingots"));
+
+            // Simulate weathering transition on both halves and verify opt-in flag survives!
+            level.setBlockAndUpdate(absLeft, exposedBlock.defaultBlockState()
+                .setValue(ChestBlock.FACING, Direction.SOUTH)
+                .setValue(ChestBlock.TYPE, ChestType.RIGHT));
+            level.setBlockAndUpdate(absRight, exposedBlock.defaultBlockState()
+                .setValue(ChestBlock.FACING, Direction.SOUTH)
+                .setValue(ChestBlock.TYPE, ChestType.LEFT));
+
+            helper.assertTrue(ChestOptInHelper.isOptedIn(level, absLeft), Component.literal("Weathering copper chest must preserve opt-in"));
+            helper.assertTrue(ChestOptInHelper.isOptedIn(level, absRight), Component.literal("Weathering copper chest partner must preserve opt-in"));
+            helper.succeed();
+        } finally {
+            MagicStorageConfigManager.setInMemory(backup);
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    public void barrelQuickStackWorksEvenWhenSurrounded(GameTestHelper helper) {
+        MagicStorageConfig backup = MagicStorageConfigManager.get().copy();
+        try {
+            MagicStorageConfig cfg = MagicStorageConfig.defaults();
+            cfg.enableBarrels = true;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            BlockPos relBarrel = new BlockPos(1, 1, 1);
+            BlockPos relAbove = new BlockPos(1, 2, 1);
+            helper.setBlock(relBarrel, Blocks.BARREL);
+            helper.setBlock(relAbove, Blocks.STONE);
+
+            ServerLevel level = helper.getLevel();
+            BlockPos absBarrel = helper.absolutePos(relBarrel);
+            helper.assertTrue(ChestOptInHelper.setOptedIn(level, absBarrel, true), Component.literal("Barrel opt-in must succeed"));
+
+            BarrelBlockEntity barrelBe = (BarrelBlockEntity) level.getBlockEntity(absBarrel);
+            barrelBe.setItem(0, new ItemStack(Items.SPRUCE_PLANKS, 8));
+
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.setPos(absBarrel.getX() + 0.5, absBarrel.getY(), absBarrel.getZ() + 2.0);
+            player.getInventory().setItem(9, new ItemStack(Items.SPRUCE_PLANKS, 24));
+
+            QuickStackService.Result result = QuickStackService.execute(player);
+            helper.assertTrue(result.itemsMoved() == 24, Component.literal("Surrounded barrel must still accept Quick Stack"));
+            helper.assertTrue(barrelBe.getItem(0).getCount() == 32, Component.literal("Barrel must contain 32 spruce planks"));
+            helper.succeed();
+        } finally {
+            MagicStorageConfigManager.setInMemory(backup);
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    public void shulkerBoxQuickStackRespectsObstructionAndAntiNesting(GameTestHelper helper) {
+        MagicStorageConfig backup = MagicStorageConfigManager.get().copy();
+        try {
+            MagicStorageConfig cfg = MagicStorageConfig.defaults();
+            cfg.enableShulkerBoxes = true;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            BlockPos relOpenShulker = new BlockPos(1, 1, 1);
+            BlockPos relBlockedShulker = new BlockPos(3, 1, 1);
+            BlockPos relBlocker = new BlockPos(3, 2, 1);
+
+            helper.setBlock(relOpenShulker, Blocks.DYED_SHULKER_BOX.pick(DyeColor.LIGHT_BLUE).defaultBlockState().setValue(ShulkerBoxBlock.FACING, Direction.UP));
+            helper.setBlock(relBlockedShulker, Blocks.DYED_SHULKER_BOX.pick(DyeColor.RED).defaultBlockState().setValue(ShulkerBoxBlock.FACING, Direction.UP));
+            helper.setBlock(relBlocker, Blocks.STONE);
+
+            ServerLevel level = helper.getLevel();
+            BlockPos absOpen = helper.absolutePos(relOpenShulker);
+            BlockPos absBlocked = helper.absolutePos(relBlockedShulker);
+
+            helper.assertTrue(ChestOptInHelper.setOptedIn(level, absOpen, true), Component.literal("Open shulker opt-in must succeed"));
+            helper.assertTrue(ChestOptInHelper.setOptedIn(level, absBlocked, true), Component.literal("Blocked shulker opt-in must succeed"));
+
+            ShulkerBoxBlockEntity openBe = (ShulkerBoxBlockEntity) level.getBlockEntity(absOpen);
+            ShulkerBoxBlockEntity blockedBe = (ShulkerBoxBlockEntity) level.getBlockEntity(absBlocked);
+            openBe.setItem(0, new ItemStack(Items.DIAMOND, 5));
+            // Artificially put a shulker item in slot 1 to verify anti-nesting still rejects stacking another shulker
+            openBe.setItem(1, new ItemStack(Items.SHULKER_BOX, 1));
+            blockedBe.setItem(0, new ItemStack(Items.EMERALD, 5));
+
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.setPos(absOpen.getX() + 1.0, absOpen.getY(), absOpen.getZ() + 2.0);
+            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 10));
+            player.getInventory().setItem(10, new ItemStack(Items.EMERALD, 10));
+            player.getInventory().setItem(11, new ItemStack(Items.SHULKER_BOX, 1));
+
+            QuickStackService.Result result = QuickStackService.execute(player);
+            helper.assertTrue(result.itemsMoved() == 10, Component.literal("Expected only 10 diamonds moved into open shulker, got " + result.itemsMoved()));
+            helper.assertTrue(openBe.getItem(0).getCount() == 15, Component.literal("Open shulker must have 15 diamonds"));
+            helper.assertTrue(player.getInventory().getItem(9).isEmpty(), Component.literal("Player diamonds must be deposited"));
+            helper.assertTrue(player.getInventory().getItem(10).getCount() == 10, Component.literal("Blocked shulker must not receive emeralds"));
+            helper.assertTrue(player.getInventory().getItem(11).getCount() == 1, Component.literal("Shulker box item must NEVER nest inside a shulker box"));
+            helper.succeed();
+        } finally {
+            MagicStorageConfigManager.setInMemory(backup);
+        }
+    }
+
+    @GameTest(maxTicks = 40)
+    public void disablingContainerTypePreservesSavedOptIn(GameTestHelper helper) {
+        MagicStorageConfig backup = MagicStorageConfigManager.get().copy();
+        try {
+            MagicStorageConfig cfg = MagicStorageConfig.defaults();
+            cfg.enableBarrels = true;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            BlockPos relBarrel = new BlockPos(1, 1, 1);
+            helper.setBlock(relBarrel, Blocks.BARREL);
+            ServerLevel level = helper.getLevel();
+            BlockPos absBarrel = helper.absolutePos(relBarrel);
+
+            helper.assertTrue(ChestOptInHelper.setOptedIn(level, absBarrel, true), Component.literal("Initial barrel opt-in must succeed"));
+            BarrelBlockEntity barrelBe = (BarrelBlockEntity) level.getBlockEntity(absBarrel);
+            barrelBe.setItem(0, new ItemStack(Items.COAL, 4));
+
+            // Disable barrels in config -> Quick Stack ignores barrel
+            cfg = cfg.copy();
+            cfg.enableBarrels = false;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.setPos(absBarrel.getX() + 0.5, absBarrel.getY(), absBarrel.getZ() + 2.0);
+            player.getInventory().setItem(9, new ItemStack(Items.COAL, 10));
+
+            QuickStackService.Result disabledResult = QuickStackService.execute(player);
+            helper.assertTrue(disabledResult.itemsMoved() == 0, Component.literal("Disabled barrel type must be ignored"));
+
+            // Re-enable barrels -> previously saved opt-in immediately works without re-toggling!
+            cfg = cfg.copy();
+            cfg.enableBarrels = true;
+            MagicStorageConfigManager.setInMemory(cfg);
+
+            QuickStackService.Result reenabledResult = QuickStackService.execute(player);
+            helper.assertTrue(reenabledResult.itemsMoved() == 10, Component.literal("Re-enabled barrel must restore saved opt-in state"));
+            helper.assertTrue(barrelBe.getItem(0).getCount() == 14, Component.literal("Barrel must now hold 14 coal"));
+            helper.succeed();
+        } finally {
+            MagicStorageConfigManager.setInMemory(backup);
+        }
     }
 }

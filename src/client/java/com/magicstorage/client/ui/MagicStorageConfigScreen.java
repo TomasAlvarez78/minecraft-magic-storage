@@ -21,8 +21,7 @@ import org.jetbrains.annotations.Nullable;
 public final class MagicStorageConfigScreen extends Screen {
     private static final int VALID_TEXT_COLOR = 0xFFE0E0E0;
     private static final int INVALID_TEXT_COLOR = 0xFFFF5555;
-    private static final int CONTROL_WIDTH = 150;
-    private static final int LABEL_WIDTH = 160;
+    private static final int COLUMN_WIDTH = 176;
     private static final int ROW_HEIGHT = 20;
 
     private final @Nullable Screen parent;
@@ -49,14 +48,15 @@ public final class MagicStorageConfigScreen extends Screen {
         grid.defaultCellSetting().paddingHorizontal(6).paddingBottom(6).alignVerticallyMiddle();
         GridLayout.RowHelper rows = grid.createRowHelper(2);
 
-        // Radius [1..32]
-        rows.addChild(new StringWidget(
-            LABEL_WIDTH,
-            ROW_HEIGHT,
+        // Row 1: Search Radius [1..32] | Highlight Color (#RRGGBB)
+        LinearLayout radiusCell = LinearLayout.vertical().spacing(2);
+        radiusCell.addChild(new StringWidget(
+            COLUMN_WIDTH,
+            10,
             Component.translatable("config.magic_storage.radius", MagicStorageConfig.MIN_RADIUS, MagicStorageConfig.MAX_RADIUS),
             this.font
         ));
-        this.radiusBox = new EditBox(this.font, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.radius.narrate"));
+        this.radiusBox = new EditBox(this.font, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.radius.narrate"));
         this.radiusBox.setValue(Integer.toString(working.radius));
         this.radiusBox.setTooltip(Tooltip.create(Component.translatable(
             "config.magic_storage.radius.tooltip",
@@ -64,57 +64,56 @@ public final class MagicStorageConfigScreen extends Screen {
             MagicStorageConfig.MAX_RADIUS
         )));
         this.radiusBox.setResponder(this::onRadiusChanged);
-        rows.addChild(this.radiusBox);
+        radiusCell.addChild(this.radiusBox);
+        rows.addChild(radiusCell);
 
-        // Exclude Hotbar
-        rows.addChild(new StringWidget(
-            LABEL_WIDTH,
-            ROW_HEIGHT,
-            Component.translatable("config.magic_storage.exclude_hotbar"),
-            this.font
-        ));
-        rows.addChild(CycleButton.onOffBuilder(working.excludeHotbar)
-            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.exclude_hotbar.tooltip")))
-            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.exclude_hotbar.label"),
-                (btn, value) -> working.excludeHotbar = value));
-
-        // Highlight Nearby Chests
-        rows.addChild(new StringWidget(
-            LABEL_WIDTH,
-            ROW_HEIGHT,
-            Component.translatable("config.magic_storage.highlight_enabled"),
-            this.font
-        ));
-        rows.addChild(CycleButton.onOffBuilder(working.highlightEnabled)
-            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.highlight_enabled.tooltip")))
-            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_enabled.label"),
-                (btn, value) -> working.highlightEnabled = value));
-
-        // Highlight Color Hex (RRGGBB)
-        rows.addChild(new StringWidget(
-            LABEL_WIDTH,
-            ROW_HEIGHT,
+        LinearLayout colorCell = LinearLayout.vertical().spacing(2);
+        colorCell.addChild(new StringWidget(
+            COLUMN_WIDTH,
+            10,
             Component.translatable("config.magic_storage.highlight_color"),
             this.font
         ));
-        this.colorBox = new EditBox(this.font, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_color.narrate"));
+        this.colorBox = new EditBox(this.font, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_color.narrate"));
         this.colorBox.setMaxLength(7);
         this.colorBox.setValue("#" + working.formatHighlightColorHex());
         this.colorBox.setTooltip(Tooltip.create(Component.translatable("config.magic_storage.highlight_color.tooltip")));
         this.colorBox.setResponder(this::onColorChanged);
-        rows.addChild(this.colorBox);
+        colorCell.addChild(this.colorBox);
+        rows.addChild(colorCell);
 
-        // Feedback Sound
-        rows.addChild(new StringWidget(
-            LABEL_WIDTH,
-            ROW_HEIGHT,
-            Component.translatable("config.magic_storage.play_sound"),
-            this.font
-        ));
+        // Row 2: Protect Hotbar | Highlight Nearby Chests
+        rows.addChild(CycleButton.onOffBuilder(working.excludeHotbar)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.exclude_hotbar.tooltip")))
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.exclude_hotbar"),
+                (btn, value) -> working.excludeHotbar = value));
+
+        rows.addChild(CycleButton.onOffBuilder(working.highlightEnabled)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.highlight_enabled.tooltip")))
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.highlight_enabled.short"),
+                (btn, value) -> working.highlightEnabled = value));
+
+        // Row 3: Feedback Sound | Copper Chests
         rows.addChild(CycleButton.onOffBuilder(working.playFeedbackSound)
             .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.play_sound.tooltip")))
-            .create(0, 0, CONTROL_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.play_sound.label"),
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.play_sound"),
                 (btn, value) -> working.playFeedbackSound = value));
+
+        rows.addChild(CycleButton.onOffBuilder(working.enableCopperChests)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.enable_copper_chests.tooltip")))
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.enable_copper_chests"),
+                (btn, value) -> working.enableCopperChests = value));
+
+        // Row 4: Barrels | Shulker Boxes
+        rows.addChild(CycleButton.onOffBuilder(working.enableBarrels)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.enable_barrels.tooltip")))
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.enable_barrels"),
+                (btn, value) -> working.enableBarrels = value));
+
+        rows.addChild(CycleButton.onOffBuilder(working.enableShulkerBoxes)
+            .withTooltip(val -> Tooltip.create(Component.translatable("config.magic_storage.enable_shulker_boxes.tooltip")))
+            .create(0, 0, COLUMN_WIDTH, ROW_HEIGHT, Component.translatable("config.magic_storage.enable_shulker_boxes"),
+                (btn, value) -> working.enableShulkerBoxes = value));
 
         layout.addToContents(grid);
 

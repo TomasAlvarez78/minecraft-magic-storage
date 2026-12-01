@@ -1,10 +1,12 @@
 package com.magicstorage.storage;
 
+import com.magicstorage.config.MagicStorageConfig;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,17 +15,20 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Pluggable adapter describing how Magic Storage discovers, synchronizes, opens,
- * checks obstruction for, and highlights a family of storage containers.
- *
- * <p>Registering additional adapters (e.g., Copper Chests, Barrels, Shulker Boxes)
- * extends Magic Storage without changing the Quick Stack engine, opt-in persistence,
- * or 3D highlight renderer.
+ * checks obstruction for, validates item placement for, and highlights a family of storage containers.
  */
 public interface StorageContainerAdapter {
     /**
      * Unique namespaced identifier for this adapter (e.g. {@code magic_storage:wooden_chest}).
      */
     Identifier id();
+
+    /**
+     * Returns true if this container family is currently enabled in configuration.
+     */
+    default boolean isEnabledInConfig(MagicStorageConfig config) {
+        return true;
+    }
 
     /**
      * Returns true if this adapter handles the given block state and block entity.
@@ -42,7 +47,8 @@ public interface StorageContainerAdapter {
     BlockPos getCanonicalPos(Level level, BlockPos pos, BlockState state);
 
     /**
-     * Returns true if this container is currently blocked from being opened (e.g., solid block on top of a chest).
+     * Returns true if this container is currently blocked from being opened (e.g., solid block on top of a chest
+     * or obstructing a shulker box lid).
      */
     boolean isBlocked(Level level, BlockPos pos, BlockState state);
 
@@ -51,6 +57,13 @@ public interface StorageContainerAdapter {
      */
     @Nullable
     Container resolveContainer(Level level, BlockPos pos, BlockState state);
+
+    /**
+     * Returns true if {@code stack} may legally be placed into {@code slot} of {@code container}.
+     */
+    default boolean canAcceptItem(Container container, int slot, ItemStack stack) {
+        return container.canPlaceItem(slot, stack);
+    }
 
     /**
      * Returns the world-space {@link AABB} enclosing this container for 3D highlighting.

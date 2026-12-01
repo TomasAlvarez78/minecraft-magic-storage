@@ -15,11 +15,19 @@ public final class MagicStorageConfig {
     public static final int DEFAULT_HIGHLIGHT_COLOR_RGB = 0xFFD54F;
     public static final boolean DEFAULT_PLAY_FEEDBACK_SOUND = true;
 
+    public static final boolean DEFAULT_ENABLE_COPPER_CHESTS = false;
+    public static final boolean DEFAULT_ENABLE_BARRELS = false;
+    public static final boolean DEFAULT_ENABLE_SHULKER_BOXES = false;
+
     public int radius;
     public boolean excludeHotbar;
     public boolean highlightEnabled;
     public int highlightColorRgb;
     public boolean playFeedbackSound;
+
+    public boolean enableCopperChests;
+    public boolean enableBarrels;
+    public boolean enableShulkerBoxes;
 
     public MagicStorageConfig() {
         this.radius = DEFAULT_RADIUS;
@@ -27,6 +35,9 @@ public final class MagicStorageConfig {
         this.highlightEnabled = DEFAULT_HIGHLIGHT_ENABLED;
         this.highlightColorRgb = DEFAULT_HIGHLIGHT_COLOR_RGB;
         this.playFeedbackSound = DEFAULT_PLAY_FEEDBACK_SOUND;
+        this.enableCopperChests = DEFAULT_ENABLE_COPPER_CHESTS;
+        this.enableBarrels = DEFAULT_ENABLE_BARRELS;
+        this.enableShulkerBoxes = DEFAULT_ENABLE_SHULKER_BOXES;
     }
 
     public MagicStorageConfig(
@@ -36,11 +47,36 @@ public final class MagicStorageConfig {
         int highlightColorRgb,
         boolean playFeedbackSound
     ) {
+        this(
+            radius,
+            excludeHotbar,
+            highlightEnabled,
+            highlightColorRgb,
+            playFeedbackSound,
+            DEFAULT_ENABLE_COPPER_CHESTS,
+            DEFAULT_ENABLE_BARRELS,
+            DEFAULT_ENABLE_SHULKER_BOXES
+        );
+    }
+
+    public MagicStorageConfig(
+        int radius,
+        boolean excludeHotbar,
+        boolean highlightEnabled,
+        int highlightColorRgb,
+        boolean playFeedbackSound,
+        boolean enableCopperChests,
+        boolean enableBarrels,
+        boolean enableShulkerBoxes
+    ) {
         this.radius = radius;
         this.excludeHotbar = excludeHotbar;
         this.highlightEnabled = highlightEnabled;
         this.highlightColorRgb = highlightColorRgb;
         this.playFeedbackSound = playFeedbackSound;
+        this.enableCopperChests = enableCopperChests;
+        this.enableBarrels = enableBarrels;
+        this.enableShulkerBoxes = enableShulkerBoxes;
         sanitize();
     }
 
@@ -54,7 +90,10 @@ public final class MagicStorageConfig {
             this.excludeHotbar,
             this.highlightEnabled,
             this.highlightColorRgb,
-            this.playFeedbackSound
+            this.playFeedbackSound,
+            this.enableCopperChests,
+            this.enableBarrels,
+            this.enableShulkerBoxes
         );
     }
 
@@ -99,12 +138,24 @@ public final class MagicStorageConfig {
             && excludeHotbar == that.excludeHotbar
             && highlightEnabled == that.highlightEnabled
             && highlightColorRgb == that.highlightColorRgb
-            && playFeedbackSound == that.playFeedbackSound;
+            && playFeedbackSound == that.playFeedbackSound
+            && enableCopperChests == that.enableCopperChests
+            && enableBarrels == that.enableBarrels
+            && enableShulkerBoxes == that.enableShulkerBoxes;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(radius, excludeHotbar, highlightEnabled, highlightColorRgb, playFeedbackSound);
+        return Objects.hash(
+            radius,
+            excludeHotbar,
+            highlightEnabled,
+            highlightColorRgb,
+            playFeedbackSound,
+            enableCopperChests,
+            enableBarrels,
+            enableShulkerBoxes
+        );
     }
 
     @Override
@@ -115,6 +166,9 @@ public final class MagicStorageConfig {
             + ", highlightEnabled=" + highlightEnabled
             + ", highlightColorRgb=#" + formatHighlightColorHex()
             + ", playFeedbackSound=" + playFeedbackSound
+            + ", enableCopperChests=" + enableCopperChests
+            + ", enableBarrels=" + enableBarrels
+            + ", enableShulkerBoxes=" + enableShulkerBoxes
             + '}';
     }
 }

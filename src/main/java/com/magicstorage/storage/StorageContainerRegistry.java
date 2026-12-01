@@ -1,5 +1,7 @@
 package com.magicstorage.storage;
 
+import com.magicstorage.config.MagicStorageConfig;
+import com.magicstorage.config.MagicStorageConfigManager;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +29,9 @@ public final class StorageContainerRegistry {
             return;
         }
         register(WoodenChestAdapter.INSTANCE);
+        register(CopperChestAdapter.INSTANCE);
+        register(BarrelAdapter.INSTANCE);
+        register(ShulkerBoxAdapter.INSTANCE);
         defaultsRegistered = true;
     }
 
@@ -44,8 +49,9 @@ public final class StorageContainerRegistry {
         if (state == null) {
             return Optional.empty();
         }
+        MagicStorageConfig config = MagicStorageConfigManager.get();
         for (StorageContainerAdapter adapter : ADAPTERS) {
-            if (adapter.matches(state, blockEntity)) {
+            if (adapter.isEnabledInConfig(config) && adapter.matches(state, blockEntity)) {
                 return Optional.of(adapter);
             }
         }
@@ -65,8 +71,9 @@ public final class StorageContainerRegistry {
         if (menu == null) {
             return false;
         }
+        MagicStorageConfig config = MagicStorageConfigManager.get();
         for (StorageContainerAdapter adapter : ADAPTERS) {
-            if (adapter.matchesMenu(menu)) {
+            if (adapter.isEnabledInConfig(config) && adapter.matchesMenu(menu)) {
                 return true;
             }
         }
